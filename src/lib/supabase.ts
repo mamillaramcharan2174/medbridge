@@ -1,5 +1,14 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
 import type { Pharmacy, PharmacyInventoryItem, StockStatus } from '../types/medbridge';
+
+export type ProfileRole = 'PATIENT' | 'CAREGIVER' | 'PHARMACY_MERCHANT';
+
+export interface UserProfile {
+  id: string;
+  role: ProfileRole;
+  fullName: string;
+  phone?: string;
+}
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -9,6 +18,64 @@ export const isSupabaseConfigured = Boolean(supabaseUrl && supabasePublishableKe
 export const supabase: SupabaseClient | null = isSupabaseConfigured
   ? createClient(supabaseUrl!, supabasePublishableKey!)
   : null;
+
+/**
+ * Fetches or initializes the signed-in user's row in public.profiles.
+ * Safe to call after sign-in / session restore (RLS enforces id = auth.uid()).
+ */
+export async function fetchOrCreateUserProfile(
+  user: User,
+  fallback?: { fullName?: string; role?: ProfileRole }
+): Promise<UserProfile> {
+  const defaultName =
+    fallback?.fullName?.trim() ||
+    (user.user_metadata?.full_name as string | undefined)?.trim() ||
+    user.email?.split('@')[0] ||
+    'MedBridge User';
+  const defaultRole: ProfileRole =
+    fallback?.role ??
+    (user.user_metadata?.requested_role === 'PHARMACY_MERCHANT'
+      ? 'PHARMACY_MERCHANT'
+      : user.user_metadata?.requested_role === 'CAREGIVER'
+      ? 'CAREGIVER'
+      : 'PATIENT');
+
+  if (!supabase) {
+    return { id: user.id, role: defaultRole, fullName: defaultName };
+  }
+
+  const { data: existing } = await supabase
+    .from('profiles')
+    .select('id, role, full_name, phone')
+    .eq('id', user.id)
+    .maybeSingle();
+
+  if (existing) {
+    return {
+      id: existing.id,
+      role: (existing.role as ProfileRole) || 'PATIENT',
+      fullName: existing.full_name || defaultName,
+      phone: existing.phone ?? undefined,
+    };
+  }
+
+  const { data: inserted } = await supabase
+    .from('profiles')
+    .insert({
+      id: user.id,
+      role: defaultRole,
+      full_name: defaultName,
+    })
+    .select('id, role, full_name, phone')
+    .maybeSingle();
+
+  return {
+    id: inserted?.id ?? user.id,
+    role: (inserted?.role as ProfileRole) || defaultRole,
+    fullName: inserted?.full_name ?? defaultName,
+    phone: inserted?.phone ?? undefined,
+  };
+}
 
 interface DbPharmacyRow {
   id: number;

@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Bell,
   CalendarClock,
   CheckCircle2,
+  LogOut,
   MapPin,
   Pill,
   RotateCcw,
@@ -12,12 +13,19 @@ import {
   X,
 } from 'lucide-react';
 import { AddMedicineModal } from './components/AddMedicineModal';
+import { HomeAuthPage } from './components/HomeAuthPage';
 import { MerchantConsole } from './components/MerchantConsole';
 import { PatientDashboard } from './components/PatientDashboard';
 import { PharmacyFinder } from './components/PharmacyFinder';
 import { DEFAULT_LOCATION_LABEL, DEFAULT_USER_LOCATION } from './data/seed';
 import { requestBrowserLocation } from './lib/geo';
 import { evaluateTodayDoses, playReminderChime } from './lib/reminders';
+import {
+  fetchOrCreateUserProfile,
+  supabase,
+  type ProfileRole,
+  type UserProfile,
+} from './lib/supabase';
 import { useMedBridgeStore } from './store/useMedBridgeStore';
 import type { Coordinates, DueDoseInstance, UserRole } from './types/medbridge';
 
@@ -54,6 +62,70 @@ export default function App() {
   const [gpsLoading, setGpsLoading] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [alarmDose, setAlarmDose] = useState<DueDoseInstance | null>(null);
+  const [authReady, setAuthReady] = useState(!supabase);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [guestMode, setGuestMode] = useState(false);
+  const pendingAuthFallbackRef = useRef<{
+    fullName?: string;
+    role?: ProfileRole;
+  } | null>(null);
+
+  // Sync Supabase Auth session & profile
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+
+    const hydrateSession = async () => {
+      const { data } = await supabase!.auth.getSession();
+      if (!active) return;
+      if (data.session?.user) {
+        const userProfile = await fetchOrCreateUserProfile(
+          data.session.user,
+          pendingAuthFallbackRef.current ?? undefined
+        );
+        if (!active) return;
+        setProfile(userProfile);
+        setRole(userProfile.role === 'PHARMACY_MERCHANT' ? 'MERCHANT' : 'PATIENT');
+      } else {
+        setProfile(null);
+      }
+      setAuthReady(true);
+    };
+
+    void hydrateSession();
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      if (!session?.user) {
+        setProfile(null);
+        return;
+      }
+      void fetchOrCreateUserProfile(
+        session.user,
+        pendingAuthFallbackRef.current ?? undefined
+      ).then((userProfile) => {
+        if (!active) return;
+        pendingAuthFallbackRef.current = null;
+        setProfile(userProfile);
+        setGuestMode(false);
+        setRole(userProfile.role === 'PHARMACY_MERCHANT' ? 'MERCHANT' : 'PATIENT');
+      });
+    });
+
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  const handleSignOut = async () => {
+    if (supabase && profile) {
+      await supabase.auth.signOut();
+    }
+    setProfile(null);
+    setGuestMode(false);
+    pendingAuthFallbackRef.current = null;
+  };
 
   const pushToast = (toast: Omit<ToastMessage, 'id'>) => {
     const id = Math.random().toString(36).slice(2, 9);
@@ -159,6 +231,25 @@ export default function App() {
 
   const pendingMerchantBookings = state.bookings.filter((b) => b.status === 'PENDING').length;
 
+  if (!authReady) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 text-slate-500 text-sm">
+        Loading MedBridge…
+      </div>
+    );
+  }
+
+  if (!profile && !guestMode) {
+    return (
+      <HomeAuthPage
+        onAuthSuccess={(fallback) => {
+          if (fallback) pendingAuthFallbackRef.current = fallback;
+        }}
+        onContinueAsGuest={() => setGuestMode(true)}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
       {/* Header */}
@@ -172,7 +263,7 @@ export default function App() {
             <div>
               <span className="text-base font-bold tracking-tight text-slate-900">MedBridge</span>
               <span className="hidden sm:block text-[11px] text-slate-500 -mt-1">
-                Adherence × Instant Local Refill
+                {profile ? `Hi, ${profile.fullName}` : 'Adherence × Instant Local Refill'}
               </span>
             </div>
           </div>
@@ -221,6 +312,18 @@ export default function App() {
               className="rounded-xl border border-slate-200 bg-white p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-50 cursor-pointer"
             >
               <RotateCcw className="h-4 w-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={handleSignOut}
+              title={profile ? `Signed in as ${profile.fullName}` : 'Return to home / sign in'}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 cursor-pointer"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span className="hidden md:inline">
+                {profile ? 'Log out' : 'Sign in'}
+              </span>
             </button>
           </div>
         </div>
