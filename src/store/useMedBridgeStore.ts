@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { buildSeedState } from '../data/seed';
+import { fetchPublicPharmacyCatalog } from '../lib/supabase';
 import type {
   Booking,
   BookingStatus,
@@ -59,6 +60,42 @@ export interface CreateBookingInput {
 
 export function useMedBridgeStore() {
   const [state, setState] = useState<MedBridgeState>(() => loadState());
+  const [dataSource, setDataSource] = useState<'local' | 'supabase'>('local');
+
+  // Hydrate public pharmacies & inventory from Supabase when configured
+  useEffect(() => {
+    let cancelled = false;
+    fetchPublicPharmacyCatalog()
+      .then((catalog) => {
+        if (cancelled || !catalog) return;
+        setState((prev) => {
+          const activeName =
+            prev.pharmacies.find((p) => p.id === prev.activeMerchantPharmacyId)?.name ??
+            'Wellness Corner Pharmacy';
+          const matchedActive =
+            catalog.pharmacies.find((p) => p.name === activeName) ?? catalog.pharmacies[0];
+          const pharmacyIdByName = new Map(catalog.pharmacies.map((p) => [p.name, p.id]));
+          const remappedBookings = prev.bookings.map((b) => {
+            const nextId = pharmacyIdByName.get(b.pharmacyName);
+            return nextId ? { ...b, pharmacyId: nextId } : b;
+          });
+          return {
+            ...prev,
+            pharmacies: catalog.pharmacies,
+            inventory: catalog.inventory,
+            bookings: remappedBookings,
+            activeMerchantPharmacyId: matchedActive.id,
+          };
+        });
+        setDataSource('supabase');
+      })
+      .catch(() => {
+        // Stay gracefully on local seed data if offline
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Persist every update to localStorage
   useEffect(() => {
@@ -356,6 +393,7 @@ export function useMedBridgeStore() {
 
   return {
     state,
+    dataSource,
     addMedicine,
     deleteMedicine,
     restockMedicine,

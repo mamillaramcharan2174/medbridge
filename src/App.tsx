@@ -31,6 +31,7 @@ interface ToastMessage {
 export default function App() {
   const {
     state,
+    dataSource,
     addMedicine,
     deleteMedicine,
     restockMedicine,
@@ -348,7 +349,16 @@ export default function App() {
               <strong>Medical Disclaimer:</strong> MedBridge is an adherence &amp; pharmacy reservation demo. Assistive Rx parsing is not medical advice — verify prescriptions with your doctor or pharmacist.
             </span>
           </div>
-          <span className="shrink-0">Seeded local demo • Cross-tab sync enabled</span>
+          <span className="shrink-0 flex items-center gap-1.5">
+            <span
+              className={`h-2 w-2 rounded-full ${
+                dataSource === 'supabase' ? 'bg-emerald-500' : 'bg-amber-400'
+              }`}
+            />
+            {dataSource === 'supabase'
+              ? 'Supabase catalog live • Local demo sync'
+              : 'Seeded local demo • Cross-tab sync enabled'}
+          </span>
         </div>
       </footer>
 

@@ -162,6 +162,7 @@ create table if not exists public.booking_items (
 );
 
 create index if not exists booking_items_booking_id_idx on public.booking_items (booking_id);
+create index if not exists booking_items_inventory_id_idx on public.booking_items (inventory_id);
 
 -- =============================================================================
 -- Row Level Security (RLS)
@@ -175,9 +176,11 @@ alter table public.pharmacy_inventory enable row level security;
 alter table public.bookings enable row level security;
 alter table public.booking_items enable row level security;
 
--- Profiles: users read/update only their own profile
+-- Profiles: users read/insert/update only their own profile
 create policy profiles_select_own on public.profiles
   for select to authenticated using (id = (select auth.uid()));
+create policy profiles_insert_own on public.profiles
+  for insert to authenticated with check (id = (select auth.uid()));
 create policy profiles_update_own on public.profiles
   for update to authenticated using (id = (select auth.uid())) with check (id = (select auth.uid()));
 
@@ -198,17 +201,28 @@ create policy dose_logs_owner_all on public.dose_logs
   with check (user_id = (select auth.uid()));
 
 -- Pharmacies & Inventory: public read for nearby discovery; write restricted to pharmacy owner
+grant select on public.pharmacies, public.pharmacy_inventory to anon, authenticated;
+
 create policy pharmacies_public_read on public.pharmacies
   for select to anon, authenticated using (true);
-create policy pharmacies_owner_write on public.pharmacies
+create policy pharmacies_owner_update on public.pharmacies
   for update to authenticated
   using (owner_id = (select auth.uid()))
   with check (owner_id = (select auth.uid()));
 
 create policy inventory_public_read on public.pharmacy_inventory
   for select to anon, authenticated using (true);
-create policy inventory_owner_write on public.pharmacy_inventory
-  for all to authenticated
+create policy inventory_owner_insert on public.pharmacy_inventory
+  for insert to authenticated
+  with check (
+    exists (
+      select 1 from public.pharmacies p
+      where p.id = pharmacy_inventory.pharmacy_id
+        and p.owner_id = (select auth.uid())
+    )
+  );
+create policy inventory_owner_update on public.pharmacy_inventory
+  for update to authenticated
   using (
     exists (
       select 1 from public.pharmacies p
@@ -217,6 +231,15 @@ create policy inventory_owner_write on public.pharmacy_inventory
     )
   )
   with check (
+    exists (
+      select 1 from public.pharmacies p
+      where p.id = pharmacy_inventory.pharmacy_id
+        and p.owner_id = (select auth.uid())
+    )
+  );
+create policy inventory_owner_delete on public.pharmacy_inventory
+  for delete to authenticated
+  using (
     exists (
       select 1 from public.pharmacies p
       where p.id = pharmacy_inventory.pharmacy_id
@@ -249,11 +272,27 @@ create policy bookings_patient_or_merchant_update on public.bookings
       where p.id = bookings.pharmacy_id
         and p.owner_id = (select auth.uid())
     )
+  )
+  with check (
+    patient_id = (select auth.uid())
+    or exists (
+      select 1 from public.pharmacies p
+      where p.id = bookings.pharmacy_id
+        and p.owner_id = (select auth.uid())
+    )
   );
 
 create policy booking_items_access on public.booking_items
   for all to authenticated
   using (
+    exists (
+      select 1 from public.bookings b
+      left join public.pharmacies p on p.id = b.pharmacy_id
+      where b.id = booking_items.booking_id
+        and (b.patient_id = (select auth.uid()) or p.owner_id = (select auth.uid()))
+    )
+  )
+  with check (
     exists (
       select 1 from public.bookings b
       left join public.pharmacies p on p.id = b.pharmacy_id
