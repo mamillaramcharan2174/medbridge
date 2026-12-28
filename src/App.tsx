@@ -299,8 +299,8 @@ export default function App() {
               onClick={() => {
                 resetDemoData();
                 pushToast({
-                  title: 'Data cleared',
-                  body: 'Cleared personal medicines and refreshed nearby pharmacy catalog.',
+                  title: 'Demo data reset',
+                  body: 'Cleared personal medicines and restored nearby pharmacy catalog.',
                   tone: 'teal',
                 });
               }}
@@ -443,7 +443,7 @@ export default function App() {
           <div className="flex items-center gap-1.5">
             <ShieldCheck className="h-3.5 w-3.5 text-teal-600 shrink-0" />
             <span>
-              <strong>Medical Disclaimer:</strong> MedBridge is a medication adherence &amp; pharmacy reservation platform. Assistive Rx parsing is not medical advice — verify prescriptions with your doctor or pharmacist.
+              <strong>Medical Disclaimer:</strong> Assistive prescription entry is not medical advice — verify prescriptions with your doctor or pharmacist.
             </span>
           </div>
           <span className="shrink-0 flex items-center gap-1.5">
@@ -453,8 +453,8 @@ export default function App() {
               }`}
             />
             {dataSource === 'supabase'
-              ? 'Supabase catalog live • Local demo sync'
-              : 'Seeded local demo • Cross-tab sync enabled'}
+              ? 'Supabase catalog live'
+              : 'Offline local catalog'}
           </span>
         </div>
       </footer>

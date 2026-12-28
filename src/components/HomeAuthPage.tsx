@@ -1,17 +1,5 @@
 import { useState } from 'react';
-import {
-  AlertCircle,
-  ArrowRight,
-  Bell,
-  CheckCircle2,
-  Lock,
-  Mail,
-  MapPin,
-  Pill,
-  ShieldCheck,
-  Store,
-  User,
-} from 'lucide-react';
+import { AlertCircle, CheckCircle2, Pill } from 'lucide-react';
 import { isSupabaseConfigured, supabase, type ProfileRole } from '../lib/supabase';
 
 interface HomeAuthPageProps {
@@ -40,12 +28,12 @@ export function HomeAuthPage({ onAuthSuccess }: HomeAuthPageProps) {
     setNotice(null);
 
     if (!isSupabaseConfigured || !supabase) {
-      setError('Authentication service is not configured in this environment.');
+      setError('Authentication service is unavailable right now. Please try again later.');
       return;
     }
 
     if (mode === 'SIGNUP' && password.length < 6) {
-      setError('Password must be at least 6 characters long.');
+      setError('Password must be at least 6 characters.');
       return;
     }
 
@@ -80,295 +68,197 @@ export function HomeAuthPage({ onAuthSuccess }: HomeAuthPageProps) {
         if (data.session) {
           onAuthSuccess({ fullName: fullName.trim(), role });
         } else {
-          setNotice(
-            'Account created! Check your email inbox to verify your address, then come back and log in.'
-          );
+          setNotice('Account created. Please check your email to confirm your address before signing in.');
           setMode('LOGIN');
           setPassword('');
         }
       }
     } catch {
-      setError('Something went wrong while connecting to authentication. Please try again.');
+      setError('Unable to reach authentication service. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 via-white to-teal-50/50 text-slate-900">
-      {/* Top Navbar */}
-      <header className="border-b border-slate-200/70 bg-white/80 backdrop-blur-md">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+      {/* Classic Minimal Header */}
+      <header className="border-b border-slate-200 bg-white">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-600 text-white shadow-sm">
-              <Pill className="h-5 w-5" />
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-700 text-white">
+              <Pill className="h-4 w-4" />
             </div>
-            <div>
-              <span className="text-base font-bold tracking-tight text-slate-900">MedBridge</span>
-              <span className="hidden sm:block text-[11px] text-slate-500 -mt-1">
-                Adherence × Instant Local Refill
-              </span>
-            </div>
+            <span className="text-lg font-semibold tracking-tight text-slate-900">
+              MedBridge
+            </span>
           </div>
 
-          <div className="flex items-center gap-2 text-xs font-semibold">
+          <nav className="flex items-center gap-2 text-sm font-medium">
             <button
               type="button"
               onClick={() => handleSwitchMode('LOGIN')}
-              className="rounded-xl px-3.5 py-2 text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+              className={`rounded-lg px-3 py-1.5 transition cursor-pointer ${
+                mode === 'LOGIN'
+                  ? 'text-teal-700 bg-teal-50'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
             >
               Log in
             </button>
             <button
               type="button"
               onClick={() => handleSwitchMode('SIGNUP')}
-              className="rounded-xl bg-teal-600 px-3.5 py-2 text-white shadow-sm hover:bg-teal-700 transition cursor-pointer"
+              className={`rounded-lg px-3.5 py-1.5 transition cursor-pointer ${
+                mode === 'SIGNUP'
+                  ? 'bg-teal-700 text-white'
+                  : 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
+              }`}
             >
-              Create Account
+              Create account
             </button>
-          </div>
+          </nav>
         </div>
       </header>
 
-      {/* Main Split Hero + Auth Card */}
-      <main className="flex-1 flex items-center">
-        <div className="mx-auto max-w-6xl w-full px-4 sm:px-6 py-10 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          {/* Left: Hero Value Proposition */}
-          <div className="lg:col-span-7 space-y-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800">
-              <ShieldCheck className="h-3.5 w-3.5 text-teal-600" />
-              Smart Medication Adherence &amp; Local Pharmacy Booking
-            </div>
-
-            <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-tight">
-              Never miss a dose —{' '}
-              <span className="text-teal-600">or run out of stock</span> again.
+      {/* Centered Classic Auth Card */}
+      <main className="flex-1 flex items-center justify-center px-4 py-12">
+        <div className="w-full max-w-sm">
+          <div className="text-center mb-6">
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+              {mode === 'LOGIN' ? 'Sign in to MedBridge' : 'Create your account'}
             </h1>
-
-            <p className="text-base sm:text-lg text-slate-600 max-w-xl leading-relaxed">
-              MedBridge pairs timely medication reminders and pill-count alerts with real-time nearby pharmacy availability, so patients and caregivers can reserve refills in seconds.
+            <p className="mt-1.5 text-sm text-slate-500">
+              Medicine reminders and nearby pharmacy booking.
             </p>
-
-            {/* 3 Core Highlights */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-              <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
-                <div className="inline-flex rounded-xl bg-teal-50 p-2 text-teal-700">
-                  <Bell className="h-4 w-4" />
-                </div>
-                <h3 className="mt-3 text-sm font-semibold text-slate-900">Smart Reminders</h3>
-                <p className="mt-1 text-xs text-slate-500">
-                  Log taken, snoozed, or skipped doses with automatic streak tracking.
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
-                <div className="inline-flex rounded-xl bg-amber-50 p-2 text-amber-700">
-                  <MapPin className="h-4 w-4" />
-                </div>
-                <h3 className="mt-3 text-sm font-semibold text-slate-900">Nearby Refills</h3>
-                <p className="mt-1 text-xs text-slate-500">
-                  Compare local pharmacies by live stock, distance, ETA, and price.
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
-                <div className="inline-flex rounded-xl bg-indigo-50 p-2 text-indigo-700">
-                  <Store className="h-4 w-4" />
-                </div>
-                <h3 className="mt-3 text-sm font-semibold text-slate-900">Partner Console</h3>
-                <p className="mt-1 text-xs text-slate-500">
-                  Local pharmacies confirm stock and update pickup/delivery status live.
-                </p>
-              </div>
-            </div>
           </div>
 
-          {/* Right: Login / Create Account Card */}
-          <div className="lg:col-span-5">
-            <div className="rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-7 shadow-xl shadow-slate-200/60 space-y-5">
-              {/* Mode Toggle */}
-              <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 text-xs font-semibold">
-                <button
-                  type="button"
-                  onClick={() => handleSwitchMode('LOGIN')}
-                  className={`rounded-xl py-2.5 transition cursor-pointer ${
-                    mode === 'LOGIN'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-500 hover:text-slate-800'
-                  }`}
+          <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
+            {error && (
+              <div className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-rose-600" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            {notice && (
+              <div className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
+                <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-emerald-600" />
+                <span>{notice}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              {mode === 'SIGNUP' && (
+                <>
+                  <div>
+                    <label
+                      htmlFor="auth-fullname"
+                      className="block text-xs font-medium text-slate-700 mb-1"
+                    >
+                      Full name
+                    </label>
+                    <input
+                      id="auth-fullname"
+                      required
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      autoComplete="name"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/15"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="auth-role"
+                      className="block text-xs font-medium text-slate-700 mb-1"
+                    >
+                      Account type
+                    </label>
+                    <select
+                      id="auth-role"
+                      value={role}
+                      onChange={(e) => setRole(e.target.value as ProfileRole)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/15"
+                    >
+                      <option value="PATIENT">Patient / Caregiver</option>
+                      <option value="PHARMACY_MERCHANT">Pharmacy Partner</option>
+                    </select>
+                  </div>
+                </>
+              )}
+
+              <div>
+                <label
+                  htmlFor="auth-email"
+                  className="block text-xs font-medium text-slate-700 mb-1"
                 >
-                  Log in
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSwitchMode('SIGNUP')}
-                  className={`rounded-xl py-2.5 transition cursor-pointer ${
-                    mode === 'SIGNUP'
-                      ? 'bg-white text-teal-700 shadow-xs'
-                      : 'text-slate-500 hover:text-slate-800'
-                  }`}
-                >
-                  Create Account
-                </button>
+                  Email
+                </label>
+                <input
+                  id="auth-email"
+                  required
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  autoComplete="email"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/15"
+                />
               </div>
 
               <div>
-                <h2 className="text-xl font-bold text-slate-900">
-                  {mode === 'LOGIN' ? 'Welcome back' : 'Create your MedBridge account'}
-                </h2>
-                <p className="mt-1 text-xs text-slate-500">
-                  {mode === 'LOGIN'
-                    ? 'Sign in to manage your medication reminders and pharmacy reservations.'
-                    : 'Set up your account as a patient, caregiver, or pharmacy partner.'}
-                </p>
+                <label
+                  htmlFor="auth-password"
+                  className="block text-xs font-medium text-slate-700 mb-1"
+                >
+                  Password
+                </label>
+                <input
+                  id="auth-password"
+                  required
+                  type="password"
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete={mode === 'SIGNUP' ? 'new-password' : 'current-password'}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/15"
+                />
               </div>
 
-              {error && (
-                <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-800">
-                  <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-rose-600" />
-                  <span>{error}</span>
-                </div>
-              )}
-
-              {notice && (
-                <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs text-emerald-800">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-emerald-600" />
-                  <span>{notice}</span>
-                </div>
-              )}
-
-              <form onSubmit={handleSubmit} className="space-y-3.5">
-                {mode === 'SIGNUP' && (
-                  <>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Full Name
-                      </label>
-                      <div className="relative">
-                        <User className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                        <input
-                          required
-                          value={fullName}
-                          onChange={(e) => setFullName(e.target.value)}
-                          placeholder="Enter your full name"
-                          className="w-full rounded-xl border border-slate-300 pl-10 pr-3.5 py-2.5 text-sm focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Account Type
-                      </label>
-                      <div className="grid grid-cols-2 gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setRole('PATIENT')}
-                          className={`flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-semibold transition cursor-pointer ${
-                            role === 'PATIENT'
-                              ? 'border-teal-500 bg-teal-50 text-teal-800'
-                              : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-                          }`}
-                        >
-                          <User className="h-3.5 w-3.5" />
-                          Patient / Caregiver
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setRole('PHARMACY_MERCHANT')}
-                          className={`flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-semibold transition cursor-pointer ${
-                            role === 'PHARMACY_MERCHANT'
-                              ? 'border-indigo-500 bg-indigo-50 text-indigo-800'
-                              : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-                          }`}
-                        >
-                          <Store className="h-3.5 w-3.5" />
-                          Pharmacy Partner
-                        </button>
-                      </div>
-                    </div>
-                  </>
-                )}
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Email Address
-                  </label>
-                  <div className="relative">
-                    <Mail className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      required
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="Enter your email address"
-                      autoComplete="email"
-                      className="w-full rounded-xl border border-slate-300 pl-10 pr-3.5 py-2.5 text-sm focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Password
-                  </label>
-                  <div className="relative">
-                    <Lock className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      required
-                      type="password"
-                      minLength={6}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder={mode === 'SIGNUP' ? 'At least 6 characters' : 'Enter your password'}
-                      autoComplete={mode === 'SIGNUP' ? 'new-password' : 'current-password'}
-                      className="w-full rounded-xl border border-slate-300 pl-10 pr-3.5 py-2.5 text-sm focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
-                    />
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-teal-700 transition cursor-pointer disabled:opacity-60"
-                >
-                  {loading
-                    ? mode === 'LOGIN'
-                      ? 'Signing in…'
-                      : 'Creating account…'
-                    : mode === 'LOGIN'
-                    ? 'Log in'
-                    : 'Create Account'}
-                  {!loading && <ArrowRight className="h-4 w-4" />}
-                </button>
-              </form>
-
-              <p className="text-center text-[11px] text-slate-500">
-                {mode === 'LOGIN' ? "Don't have an account? " : 'Already have an account? '}
-                <button
-                  type="button"
-                  onClick={() => handleSwitchMode(mode === 'LOGIN' ? 'SIGNUP' : 'LOGIN')}
-                  className="font-semibold text-teal-700 hover:underline cursor-pointer"
-                >
-                  {mode === 'LOGIN' ? 'Create one' : 'Log in'}
-                </button>
-              </p>
-            </div>
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full rounded-lg bg-teal-700 py-2.5 text-sm font-medium text-white hover:bg-teal-800 transition cursor-pointer disabled:opacity-60"
+              >
+                {loading
+                  ? mode === 'LOGIN'
+                    ? 'Signing in…'
+                    : 'Creating account…'
+                  : mode === 'LOGIN'
+                  ? 'Log in'
+                  : 'Create account'}
+              </button>
+            </form>
           </div>
+
+          <p className="mt-4 text-center text-xs text-slate-600">
+            {mode === 'LOGIN' ? 'New to MedBridge? ' : 'Already have an account? '}
+            <button
+              type="button"
+              onClick={() => handleSwitchMode(mode === 'LOGIN' ? 'SIGNUP' : 'LOGIN')}
+              className="font-medium text-teal-700 hover:underline cursor-pointer"
+            >
+              {mode === 'LOGIN' ? 'Create account' : 'Log in'}
+            </button>
+          </p>
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-slate-200/80 bg-white/80 py-4">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500">
-          <div className="flex items-center gap-1.5">
-            <ShieldCheck className="h-3.5 w-3.5 text-teal-600 shrink-0" />
-            <span>
-              <strong>Medical Disclaimer:</strong> Assistive medication entry is not medical advice. Verify prescriptions with your doctor or pharmacist.
-            </span>
-          </div>
-          <span className="shrink-0">Secured with Supabase Auth</span>
-        </div>
+      {/* Simple Footer */}
+      <footer className="border-t border-slate-200 bg-white py-3.5">
+        <p className="mx-auto max-w-5xl px-4 sm:px-6 text-center text-[11px] text-slate-500">
+          MedBridge — Medication reminders and nearby pharmacy reservations. Always verify prescriptions with your doctor or pharmacist.
+        </p>
       </footer>
     </div>
   );
