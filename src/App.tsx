@@ -64,7 +64,6 @@ export default function App() {
   const [alarmDose, setAlarmDose] = useState<DueDoseInstance | null>(null);
   const [authReady, setAuthReady] = useState(!supabase);
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [guestMode, setGuestMode] = useState(false);
   const pendingAuthFallbackRef = useRef<{
     fullName?: string;
     role?: ProfileRole;
@@ -107,7 +106,6 @@ export default function App() {
         if (!active) return;
         pendingAuthFallbackRef.current = null;
         setProfile(userProfile);
-        setGuestMode(false);
         setRole(userProfile.role === 'PHARMACY_MERCHANT' ? 'MERCHANT' : 'PATIENT');
       });
     });
@@ -123,7 +121,6 @@ export default function App() {
       await supabase.auth.signOut();
     }
     setProfile(null);
-    setGuestMode(false);
     pendingAuthFallbackRef.current = null;
   };
 
@@ -239,13 +236,12 @@ export default function App() {
     );
   }
 
-  if (!profile && !guestMode) {
+  if (!profile) {
     return (
       <HomeAuthPage
         onAuthSuccess={(fallback) => {
           if (fallback) pendingAuthFallbackRef.current = fallback;
         }}
-        onContinueAsGuest={() => setGuestMode(true)}
       />
     );
   }
@@ -303,12 +299,12 @@ export default function App() {
               onClick={() => {
                 resetDemoData();
                 pushToast({
-                  title: 'Demo data reset',
-                  body: 'Cleared personal medicines and restored nearby pharmacy catalog.',
+                  title: 'Data cleared',
+                  body: 'Cleared personal medicines and refreshed nearby pharmacy catalog.',
                   tone: 'teal',
                 });
               }}
-              title="Reset seed demo data"
+              title="Reset local data"
               className="rounded-xl border border-slate-200 bg-white p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-50 cursor-pointer"
             >
               <RotateCcw className="h-4 w-4" />
@@ -317,13 +313,11 @@ export default function App() {
             <button
               type="button"
               onClick={handleSignOut}
-              title={profile ? `Signed in as ${profile.fullName}` : 'Return to home / sign in'}
+              title={`Signed in as ${profile.fullName}`}
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" />
-              <span className="hidden md:inline">
-                {profile ? 'Log out' : 'Sign in'}
-              </span>
+              <span className="hidden md:inline">Log out</span>
             </button>
           </div>
         </div>
@@ -449,7 +443,7 @@ export default function App() {
           <div className="flex items-center gap-1.5">
             <ShieldCheck className="h-3.5 w-3.5 text-teal-600 shrink-0" />
             <span>
-              <strong>Medical Disclaimer:</strong> MedBridge is an adherence &amp; pharmacy reservation demo. Assistive Rx parsing is not medical advice — verify prescriptions with your doctor or pharmacist.
+              <strong>Medical Disclaimer:</strong> MedBridge is a medication adherence &amp; pharmacy reservation platform. Assistive Rx parsing is not medical advice — verify prescriptions with your doctor or pharmacist.
             </span>
           </div>
           <span className="shrink-0 flex items-center gap-1.5">

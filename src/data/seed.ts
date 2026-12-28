@@ -15,7 +15,7 @@ export const DEFAULT_USER_LOCATION: Coordinates = {
   lng: 77.6412,
 };
 
-export const DEFAULT_LOCATION_LABEL = 'Indiranagar, Bengaluru (Demo Fallback)';
+export const DEFAULT_LOCATION_LABEL = 'Indiranagar, Bengaluru';
 
 export function buildSeedState(): MedBridgeState {
   const nowIso = new Date().toISOString();

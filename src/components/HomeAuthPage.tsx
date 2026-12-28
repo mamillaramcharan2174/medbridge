@@ -16,10 +16,9 @@ import { isSupabaseConfigured, supabase, type ProfileRole } from '../lib/supabas
 
 interface HomeAuthPageProps {
   onAuthSuccess: (fallback?: { fullName?: string; role?: ProfileRole }) => void;
-  onContinueAsGuest: () => void;
 }
 
-export function HomeAuthPage({ onAuthSuccess, onContinueAsGuest }: HomeAuthPageProps) {
+export function HomeAuthPage({ onAuthSuccess }: HomeAuthPageProps) {
   const [mode, setMode] = useState<'LOGIN' | 'SIGNUP'>('LOGIN');
   const [fullName, setFullName] = useState('');
   const [role, setRole] = useState<ProfileRole>('PATIENT');
@@ -41,7 +40,7 @@ export function HomeAuthPage({ onAuthSuccess, onContinueAsGuest }: HomeAuthPageP
     setNotice(null);
 
     if (!isSupabaseConfigured || !supabase) {
-      setError('Supabase Auth is not configured in this environment. Use "Continue as Guest" to explore.');
+      setError('Authentication service is not configured in this environment.');
       return;
     }
 
@@ -302,7 +301,7 @@ export function HomeAuthPage({ onAuthSuccess, onContinueAsGuest }: HomeAuthPageP
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@example.com"
+                      placeholder="Enter your email address"
                       autoComplete="email"
                       className="w-full rounded-xl border border-slate-300 pl-10 pr-3.5 py-2.5 text-sm focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
                     />
@@ -343,23 +342,6 @@ export function HomeAuthPage({ onAuthSuccess, onContinueAsGuest }: HomeAuthPageP
                   {!loading && <ArrowRight className="h-4 w-4" />}
                 </button>
               </form>
-
-              <div className="relative py-1">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-slate-200" />
-                </div>
-                <div className="relative flex justify-center text-[11px] uppercase tracking-wider">
-                  <span className="bg-white px-2 text-slate-400">or</span>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={onContinueAsGuest}
-                className="w-full rounded-xl border border-slate-300 bg-slate-50 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
-              >
-                Explore Demo Without Account
-              </button>
 
               <p className="text-center text-[11px] text-slate-500">
                 {mode === 'LOGIN' ? "Don't have an account? " : 'Already have an account? '}
