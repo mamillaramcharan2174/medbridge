@@ -23,9 +23,7 @@ export function AddMedicineModal({ open, onClose, onSave }: AddMedicineModalProp
   const [startDate, setStartDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [endDate, setEndDate] = useState('');
   const [notes, setNotes] = useState('');
-  const [rxText, setRxText] = useState(
-    'Tab. Azithromycin 500mg OD after food for 5 days\nCap. Rabeprazole 20mg before breakfast'
-  );
+  const [rxText, setRxText] = useState('');
   const [source, setSource] = useState<'MANUAL' | 'ASSISTIVE_OCR'>('MANUAL');
 
   if (!open) return null;

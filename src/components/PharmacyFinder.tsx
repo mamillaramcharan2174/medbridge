@@ -45,7 +45,7 @@ export function PharmacyFinder({
   gpsLoading,
   onCreateBooking,
 }: PharmacyFinderProps) {
-  const [query, setQuery] = useState(initialQuery || 'Metformin');
+  const [query, setQuery] = useState(initialQuery);
   const [quantity, setQuantity] = useState(2);
   const [fulfillmentType, setFulfillmentType] = useState<FulfillmentType>('PICKUP');
   const [sortBy, setSortBy] = useState<'BEST_MATCH' | 'DISTANCE' | 'PRICE'>('BEST_MATCH');
@@ -195,7 +195,17 @@ export function PharmacyFinder({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Ranked Pharmacy Cards */}
         <div className="lg:col-span-2 space-y-3">
-          {ranked.length === 0 ? (
+          {!query.trim() ? (
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
+              <Search className="h-8 w-8 text-slate-300 mx-auto" />
+              <p className="mt-2 text-sm font-semibold text-slate-700">
+                Search for a medicine to see nearby availability
+              </p>
+              <p className="text-xs text-slate-500 mt-1">
+                Enter a medicine name or generic molecule above, or tap a quick filter to compare stock and prices.
+              </p>
+            </div>
+          ) : ranked.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
               <MapPin className="h-8 w-8 text-slate-300 mx-auto" />
               <p className="mt-2 text-sm font-semibold text-slate-700">

@@ -13,7 +13,7 @@ import type {
 } from '../types/medbridge';
 import { BOOKING_TRANSITIONS } from '../types/medbridge';
 
-const STORAGE_KEY = 'medbridge_mvp_state_v1';
+const STORAGE_KEY = 'medbridge_mvp_state_v2';
 
 function loadState(): MedBridgeState {
   if (typeof window === 'undefined') return buildSeedState();

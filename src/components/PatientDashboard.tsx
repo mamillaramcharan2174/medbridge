@@ -447,7 +447,11 @@ export function PatientDashboard({
               <span className="text-xs text-slate-500">{medicines.length} active</span>
             </div>
             <div className="space-y-2.5">
-              {medicines.map((med) => {
+              {medicines.length === 0 ? (
+                <p className="text-xs text-slate-500">
+                  No medicines added yet. Click &ldquo;Add Medicine&rdquo; to start tracking your supply and refill alerts.
+                </p>
+              ) : medicines.map((med) => {
                 const daysLeft = estimateDaysRemaining(med, schedules);
                 const isLow = med.remainingQty <= med.refillThreshold;
                 const fillPct = Math.min(100, Math.round((med.remainingQty / Math.max(med.refillThreshold * 2.5, 10)) * 100));

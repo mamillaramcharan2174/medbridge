@@ -17,161 +17,13 @@ export const DEFAULT_USER_LOCATION: Coordinates = {
 
 export const DEFAULT_LOCATION_LABEL = 'Indiranagar, Bengaluru (Demo Fallback)';
 
-function daysAgoDate(daysAgo: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() - daysAgo);
-  return d.toISOString().slice(0, 10);
-}
-
-function isoAtDaysAgo(daysAgo: number, hhmm: string): string {
-  const [h, m] = hhmm.split(':').map(Number);
-  const d = new Date();
-  d.setDate(d.getDate() - daysAgo);
-  d.setHours(h, m, 0, 0);
-  return d.toISOString();
-}
-
-function currentHourPlus(offsetMins: number): string {
-  const d = new Date(Date.now() + offsetMins * 60_000);
-  const h = String(d.getHours()).padStart(2, '0');
-  const m = String(d.getMinutes()).padStart(2, '0');
-  return `${h}:${m}`;
-}
-
 export function buildSeedState(): MedBridgeState {
   const nowIso = new Date().toISOString();
 
-  const medicines: Medicine[] = [
-    {
-      id: 'med-metformin',
-      name: 'Metformin',
-      genericName: 'Metformin Hydrochloride',
-      dosage: '500 mg',
-      form: 'TABLET',
-      mealTiming: 'AFTER_FOOD',
-      remainingQty: 3,
-      refillThreshold: 6,
-      pillsPerDose: 1,
-      startDate: daysAgoDate(60),
-      notes: 'Take with a full glass of water after meal.',
-      source: 'MANUAL',
-      isActive: true,
-    },
-    {
-      id: 'med-amlodipine',
-      name: 'Amlodipine',
-      genericName: 'Amlodipine Besylate',
-      dosage: '5 mg',
-      form: 'TABLET',
-      mealTiming: 'ANYTIME',
-      remainingQty: 4,
-      refillThreshold: 5,
-      pillsPerDose: 1,
-      startDate: daysAgoDate(90),
-      notes: 'Blood pressure maintenance — try to take at the same hour daily.',
-      source: 'MANUAL',
-      isActive: true,
-    },
-    {
-      id: 'med-pantoprazole',
-      name: 'Pantoprazole',
-      genericName: 'Pantoprazole Sodium',
-      dosage: '40 mg',
-      form: 'TABLET',
-      mealTiming: 'BEFORE_FOOD',
-      remainingQty: 12,
-      refillThreshold: 5,
-      pillsPerDose: 1,
-      startDate: daysAgoDate(20),
-      notes: 'Take 30 minutes before breakfast.',
-      source: 'ASSISTIVE_OCR',
-      isActive: true,
-    },
-    {
-      id: 'med-atorvastatin',
-      name: 'Atorvastatin',
-      genericName: 'Atorvastatin Calcium',
-      dosage: '10 mg',
-      form: 'TABLET',
-      mealTiming: 'AFTER_FOOD',
-      remainingQty: 16,
-      refillThreshold: 5,
-      pillsPerDose: 1,
-      startDate: daysAgoDate(45),
-      notes: 'Best taken in the evening after dinner.',
-      source: 'MANUAL',
-      isActive: true,
-    },
-    {
-      id: 'med-vitd3',
-      name: 'Vitamin D3',
-      genericName: 'Cholecalciferol',
-      dosage: '60000 IU',
-      form: 'CAPSULE',
-      mealTiming: 'WITH_FOOD',
-      remainingQty: 4,
-      refillThreshold: 2,
-      pillsPerDose: 1,
-      startDate: daysAgoDate(30),
-      notes: 'Weekly supplement — take with a meal containing healthy fats.',
-      source: 'MANUAL',
-      isActive: true,
-    },
-  ];
-
-  // Put Metformin close to "now" so the live demo always feels active immediately
-  const demoDueTime = currentHourPlus(-5);
-
-  const schedules: ReminderSchedule[] = [
-    { id: 'sch-panto-am', medicineId: 'med-pantoprazole', timeOfDay: '07:30', daysOfWeek: [0, 1, 2, 3, 4, 5, 6], isEnabled: true },
-    { id: 'sch-met-am', medicineId: 'med-metformin', timeOfDay: demoDueTime, daysOfWeek: [0, 1, 2, 3, 4, 5, 6], isEnabled: true },
-    { id: 'sch-met-pm', medicineId: 'med-metformin', timeOfDay: '20:30', daysOfWeek: [0, 1, 2, 3, 4, 5, 6], isEnabled: true },
-    { id: 'sch-amlo-am', medicineId: 'med-amlodipine', timeOfDay: '09:00', daysOfWeek: [0, 1, 2, 3, 4, 5, 6], isEnabled: true },
-    { id: 'sch-atorva-pm', medicineId: 'med-atorvastatin', timeOfDay: '21:15', daysOfWeek: [0, 1, 2, 3, 4, 5, 6], isEnabled: true },
-    { id: 'sch-vitd-sun', medicineId: 'med-vitd3', timeOfDay: '13:00', daysOfWeek: [0], isEnabled: true },
-  ];
-
-  // Generate 7 days of realistic adherence logs (high streak with 1 skipped dose 5 days ago)
+  // Start with no pre-populated patient medicines, schedules, or logs.
+  const medicines: Medicine[] = [];
+  const schedules: ReminderSchedule[] = [];
   const doseLogs: DoseLog[] = [];
-  for (let d = 1; d <= 7; d++) {
-    doseLogs.push({
-      id: `log-panto-${d}`,
-      scheduleId: 'sch-panto-am',
-      medicineId: 'med-pantoprazole',
-      scheduledFor: isoAtDaysAgo(d, '07:30'),
-      status: 'TAKEN',
-      actedAt: isoAtDaysAgo(d, '07:34'),
-      qtyDeducted: 1,
-    });
-    doseLogs.push({
-      id: `log-met-am-${d}`,
-      scheduleId: 'sch-met-am',
-      medicineId: 'med-metformin',
-      scheduledFor: isoAtDaysAgo(d, '08:30'),
-      status: d === 5 ? 'SKIPPED' : 'TAKEN',
-      actedAt: isoAtDaysAgo(d, '08:40'),
-      skipReason: d === 5 ? 'Ran out briefly before refill' : undefined,
-      qtyDeducted: d === 5 ? 0 : 1,
-    });
-    doseLogs.push({
-      id: `log-amlo-${d}`,
-      scheduleId: 'sch-amlo-am',
-      medicineId: 'med-amlodipine',
-      scheduledFor: isoAtDaysAgo(d, '09:00'),
-      status: 'TAKEN',
-      actedAt: isoAtDaysAgo(d, '09:06'),
-      qtyDeducted: 1,
-    });
-    doseLogs.push({
-      id: `log-atorva-${d}`,
-      scheduleId: 'sch-atorva-pm',
-      medicineId: 'med-atorvastatin',
-      scheduledFor: isoAtDaysAgo(d, '21:15'),
-      status: 'TAKEN',
-      actedAt: isoAtDaysAgo(d, '21:20'),
-      qtyDeducted: 1,
-    });
-  }
 
   const pharmacies: Pharmacy[] = [
     {
@@ -312,34 +164,7 @@ export function buildSeedState(): MedBridgeState {
     inv('inv-25', 'ph-prime-rx', 'Amlodipine', 'Amlodipine Besylate', '5 mg', 'Strip of 15', 'IN_STOCK', 40, 44, true),
   ];
 
-  const bookings: Booking[] = [
-    {
-      id: 'bk-seed-1',
-      bookingCode: 'MB-4821',
-      patientName: 'Rohan Kulkarni',
-      pharmacyId: 'ph-wellness',
-      pharmacyName: 'Wellness Corner Pharmacy',
-      fulfillmentType: 'PICKUP',
-      status: 'PENDING',
-      items: [
-        {
-          inventoryId: 'inv-3',
-          medicineName: 'Pantoprazole',
-          dosage: '40 mg',
-          requestedQty: 2,
-          unitPrice: 86,
-          itemStatus: 'PENDING',
-        },
-      ],
-      subtotal: 172,
-      deliveryFee: 0,
-      totalPrice: 172,
-      etaMins: 10,
-      patientNote: 'Will pick up around 5:30 PM on the way home.',
-      createdAt: new Date(Date.now() - 8 * 60_000).toISOString(),
-      updatedAt: new Date(Date.now() - 8 * 60_000).toISOString(),
-    },
-  ];
+  const bookings: Booking[] = [];
 
   return {
     medicines,

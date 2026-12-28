@@ -46,7 +46,7 @@ export default function App() {
 
   const [role, setRole] = useState<UserRole>('PATIENT');
   const [patientTab, setPatientTab] = useState<'DASHBOARD' | 'PHARMACIES'>('DASHBOARD');
-  const [searchQuery, setSearchQuery] = useState('Metformin');
+  const [searchQuery, setSearchQuery] = useState('');
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const [userLocation, setUserLocation] = useState<Coordinates>(DEFAULT_USER_LOCATION);
@@ -213,7 +213,7 @@ export default function App() {
                 resetDemoData();
                 pushToast({
                   title: 'Demo data reset',
-                  body: 'Restored sample medicines, 6 nearby pharmacies, and adherence logs.',
+                  body: 'Cleared personal medicines and restored nearby pharmacy catalog.',
                   tone: 'teal',
                 });
               }}
