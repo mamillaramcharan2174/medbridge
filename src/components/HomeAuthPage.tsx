@@ -7,6 +7,21 @@ interface HomeAuthPageProps {
   onSignUpStateChange?: (isSigningUp: boolean) => void;
 }
 
+function formatAuthError(err: { message: string; code?: string }): string {
+  const code = err.code ?? '';
+  const msg = err.message.toLowerCase();
+  if (code === 'over_email_send_rate_limit' || msg.includes('rate limit')) {
+    return 'Email sending limit reached temporarily. If you already created this account, switch to Log in once verified — or turn off Confirm email in Supabase for instant signup.';
+  }
+  if (code === 'email_not_confirmed' || msg.includes('email not confirmed')) {
+    return 'Email not confirmed yet. Check your inbox (and spam folder) for the verification link before logging in.';
+  }
+  if (code === 'user_already_exists' || msg.includes('already registered')) {
+    return 'An account with this email already exists. Please log in instead.';
+  }
+  return err.message;
+}
+
 export function HomeAuthPage({ onAuthSuccess, onSignUpStateChange }: HomeAuthPageProps) {
   const [mode, setMode] = useState<'LOGIN' | 'SIGNUP'>('LOGIN');
   const [fullName, setFullName] = useState('');
@@ -48,7 +63,7 @@ export function HomeAuthPage({ onAuthSuccess, onSignUpStateChange }: HomeAuthPag
           password,
         });
         if (signInError) {
-          setError(signInError.message);
+          setError(formatAuthError(signInError));
           return;
         }
         onAuthSuccess();
@@ -66,7 +81,7 @@ export function HomeAuthPage({ onAuthSuccess, onSignUpStateChange }: HomeAuthPag
             },
           });
           if (signUpError) {
-            setError(signUpError.message);
+            setError(formatAuthError(signUpError));
             return;
           }
 
