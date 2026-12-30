@@ -16,9 +16,6 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function formatAuthError(err: { message: string; code?: string }): string {
   const code = err.code ?? '';
   const msg = err.message.toLowerCase();
-  if (code === 'over_email_send_rate_limit' || msg.includes('rate limit')) {
-    return 'Too many emails sent in a short time. Please wait a few minutes before requesting another email.';
-  }
   if (code === 'email_not_confirmed' || msg.includes('email not confirmed')) {
     return 'Your email is not verified yet. Check your inbox (and spam folder) or resend the verification email below.';
   }
