@@ -64,6 +64,7 @@ export default function App() {
   const [alarmDose, setAlarmDose] = useState<DueDoseInstance | null>(null);
   const [authReady, setAuthReady] = useState(!supabase);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [passwordRecovery, setPasswordRecovery] = useState(false);
   const pendingAuthFallbackRef = useRef<{
     fullName?: string;
     role?: ProfileRole;
@@ -94,9 +95,13 @@ export default function App() {
 
     void hydrateSession();
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
       if (suppressAutoAuthRef.current) return;
+      if (event === 'PASSWORD_RECOVERY') {
+        setPasswordRecovery(true);
+        return;
+      }
       if (!session?.user) {
         setProfile(null);
         return;
@@ -238,14 +243,19 @@ export default function App() {
     );
   }
 
-  if (!profile) {
+  if (!profile || passwordRecovery) {
     return (
       <HomeAuthPage
+        key={passwordRecovery ? 'reset' : 'auth'}
+        initialMode={passwordRecovery ? 'RESET' : 'LOGIN'}
         onAuthSuccess={(fallback) => {
           if (fallback) pendingAuthFallbackRef.current = fallback;
         }}
         onSignUpStateChange={(isSigningUp) => {
           suppressAutoAuthRef.current = isSigningUp;
+        }}
+        onPasswordUpdated={() => {
+          setPasswordRecovery(false);
         }}
       />
     );
