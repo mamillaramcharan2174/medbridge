@@ -68,6 +68,7 @@ export default function App() {
     fullName?: string;
     role?: ProfileRole;
   } | null>(null);
+  const suppressAutoAuthRef = useRef(false);
 
   // Sync Supabase Auth session & profile
   useEffect(() => {
@@ -95,6 +96,7 @@ export default function App() {
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!active) return;
+      if (suppressAutoAuthRef.current) return;
       if (!session?.user) {
         setProfile(null);
         return;
@@ -241,6 +243,9 @@ export default function App() {
       <HomeAuthPage
         onAuthSuccess={(fallback) => {
           if (fallback) pendingAuthFallbackRef.current = fallback;
+        }}
+        onSignUpStateChange={(isSigningUp) => {
+          suppressAutoAuthRef.current = isSigningUp;
         }}
       />
     );

@@ -1,23 +1,26 @@
 import { useState } from 'react';
-import { AlertCircle, CheckCircle2, Pill } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Eye, EyeOff, Pill } from 'lucide-react';
 import { isSupabaseConfigured, supabase, type ProfileRole } from '../lib/supabase';
 
 interface HomeAuthPageProps {
   onAuthSuccess: (fallback?: { fullName?: string; role?: ProfileRole }) => void;
+  onSignUpStateChange?: (isSigningUp: boolean) => void;
 }
 
-export function HomeAuthPage({ onAuthSuccess }: HomeAuthPageProps) {
+export function HomeAuthPage({ onAuthSuccess, onSignUpStateChange }: HomeAuthPageProps) {
   const [mode, setMode] = useState<'LOGIN' | 'SIGNUP'>('LOGIN');
   const [fullName, setFullName] = useState('');
   const [role, setRole] = useState<ProfileRole>('PATIENT');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const handleSwitchMode = (next: 'LOGIN' | 'SIGNUP') => {
     setMode(next);
+    setShowPassword(false);
     setError(null);
     setNotice(null);
   };
@@ -50,27 +53,38 @@ export function HomeAuthPage({ onAuthSuccess }: HomeAuthPageProps) {
         }
         onAuthSuccess();
       } else {
-        const { data, error: signUpError } = await supabase.auth.signUp({
-          email: email.trim(),
-          password,
-          options: {
-            data: {
-              full_name: fullName.trim(),
-              requested_role: role,
+        onSignUpStateChange?.(true);
+        try {
+          const { data, error: signUpError } = await supabase.auth.signUp({
+            email: email.trim(),
+            password,
+            options: {
+              data: {
+                full_name: fullName.trim(),
+                requested_role: role,
+              },
             },
-          },
-        });
-        if (signUpError) {
-          setError(signUpError.message);
-          return;
-        }
+          });
+          if (signUpError) {
+            setError(signUpError.message);
+            return;
+          }
 
-        if (data.session) {
-          onAuthSuccess({ fullName: fullName.trim(), role });
-        } else {
-          setNotice('Account created. Please check your email to confirm your address before signing in.');
+          // Require explicit login with email and password after creating an account.
+          if (data.session) {
+            await supabase.auth.signOut();
+            setNotice('Account created. Please log in with your email and password.');
+          } else {
+            setNotice(
+              'Account created. Please check your email to confirm your address, then log in with your email and password.'
+            );
+          }
+
           setMode('LOGIN');
           setPassword('');
+          setShowPassword(false);
+        } finally {
+          onSignUpStateChange?.(false);
         }
       }
     } catch {
@@ -213,16 +227,31 @@ export function HomeAuthPage({ onAuthSuccess }: HomeAuthPageProps) {
                 >
                   Password
                 </label>
-                <input
-                  id="auth-password"
-                  required
-                  type="password"
-                  minLength={6}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  autoComplete={mode === 'SIGNUP' ? 'new-password' : 'current-password'}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/15"
-                />
+                <div className="relative">
+                  <input
+                    id="auth-password"
+                    required
+                    type={showPassword ? 'text' : 'password'}
+                    minLength={6}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    autoComplete={mode === 'SIGNUP' ? 'new-password' : 'current-password'}
+                    className="w-full rounded-lg border border-slate-300 pl-3 pr-10 py-2 text-sm text-slate-900 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/15"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    title={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
               </div>
 
               <button
